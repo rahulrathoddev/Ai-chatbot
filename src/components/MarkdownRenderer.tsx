@@ -56,7 +56,7 @@ function parseBlocks(markdown: string): BlockNode[] {
     }
 
     // Fenced code block (supports unclosed fence during streaming)
-    const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_+-]*)\s*$/);
+    const fenceMatch = trimmed.match(/^```([^\s`]*)/);
     if (fenceMatch) {
       const language = fenceMatch[1] || "text";
       const codeLines: string[] = [];
@@ -120,12 +120,14 @@ function parseBlocks(markdown: string): BlockNode[] {
     }
 
     // Unordered or ordered list
-    const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/);
-    const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+    const ulRegex = /^\s*[-*+]\s+(.+)$/;
+    const olRegex = /^\s*\d+\.\s+(.+)$/;
+    const ulMatch = line.match(ulRegex);
+    const olMatch = line.match(olRegex);
     if (ulMatch || olMatch) {
       const ordered = Boolean(olMatch);
       const items: string[] = [];
-      const itemPattern = ordered ? /^\s*\d+\.\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/;
+      const itemPattern = ordered ? olRegex : ulRegex;
       while (i < lines.length) {
         const current = lines[i];
         const match = current.match(itemPattern);
@@ -147,47 +149,54 @@ function parseBlocks(markdown: string): BlockNode[] {
       continue;
     }
 
-    // Paragraph
+    // Paragraph (always consumes at least 1 line to guarantee termination)
     const paragraphLines: string[] = [];
     while (i < lines.length) {
       const current = lines[i];
       const curTrimmed = current.trim();
       if (
-        !curTrimmed ||
-        curTrimmed.startsWith("```") ||
-        /^#{1,6}\s+/.test(curTrimmed) ||
-        /^(-{3,}|\*{3,}|_{3,})$/.test(curTrimmed) ||
-        curTrimmed.startsWith(">") ||
-        /^\s*[-*+]\s+/.test(current) ||
-        /^\s*\d+\.\s+/.test(current) ||
-        (current.includes("|") &&
-          i + 1 < lines.length &&
-          isTableSeparator(lines[i + 1]))
+        paragraphLines.length > 0 &&
+        (!curTrimmed ||
+          curTrimmed.startsWith("```") ||
+          /^(#{1,6})\s+(.+)$/.test(curTrimmed) ||
+          /^(-{3,}|\*{3,}|_{3,})$/.test(curTrimmed) ||
+          curTrimmed.startsWith(">") ||
+          ulRegex.test(current) ||
+          olRegex.test(current) ||
+          (current.includes("|") &&
+            i + 1 < lines.length &&
+            isTableSeparator(lines[i + 1])))
       ) {
         break;
       }
       paragraphLines.push(current);
       i += 1;
     }
-    if (paragraphLines.length > 0) {
-      blocks.push({ type: "paragraph", lines: paragraphLines });
-    }
+    blocks.push({ type: "paragraph", lines: paragraphLines });
   }
 
   return blocks;
 }
 
-const INLINE_PATTERN =
-  /(`[^`]+`|\[[^\]]+\]\([^)]+\)|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*\n]+\*|_[^_\n]+_)/g;
+const INLINE_PATTERN_SOURCE =
+  "(`[^`]+`|\\[[^\\]]+\\]\\([^)]+\\)|\\*\\*\\*[^*]+\\*\\*\\*|\\*\\*[^*]+\\*\\*|__[^_]+__|~~[^~]+~~|\\*[^*\\n]+\\*|_[^_\\n]+_)";
 
-function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
+function renderInline(
+  text: string,
+  keyPrefix: string,
+  depth = 0
+): React.ReactNode[] {
+  if (!text || depth > 8) {
+    return [text];
+  }
+
   const nodes: React.ReactNode[] = [];
+  const pattern = new RegExp(INLINE_PATTERN_SOURCE, "g");
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let tokenIndex = 0;
 
-  INLINE_PATTERN.lastIndex = 0;
-  while ((match = INLINE_PATTERN.exec(text)) !== null) {
+  while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
       nodes.push(text.slice(lastIndex, match.index));
     }
@@ -215,7 +224,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
             rel="noopener noreferrer"
             className="font-medium text-indigo-600 underline decoration-indigo-400/60 underline-offset-2 transition-colors hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
           >
-            {renderInline(linkMatch[1], `${key}-link`)}
+            {renderInline(linkMatch[1], `${key}-link`, depth + 1)}
           </a>
         );
       } else {
@@ -224,7 +233,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     } else if (token.startsWith("***") && token.endsWith("***")) {
       nodes.push(
         <strong key={key} className="font-semibold italic">
-          {renderInline(token.slice(3, -3), `${key}-bi`)}
+          {renderInline(token.slice(3, -3), `${key}-bi`, depth + 1)}
         </strong>
       );
     } else if (
@@ -233,13 +242,13 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     ) {
       nodes.push(
         <strong key={key} className="font-semibold text-slate-950 dark:text-white">
-          {renderInline(token.slice(2, -2), `${key}-b`)}
+          {renderInline(token.slice(2, -2), `${key}-b`, depth + 1)}
         </strong>
       );
     } else if (token.startsWith("~~") && token.endsWith("~~")) {
       nodes.push(
         <del key={key} className="opacity-75">
-          {renderInline(token.slice(2, -2), `${key}-s`)}
+          {renderInline(token.slice(2, -2), `${key}-s`, depth + 1)}
         </del>
       );
     } else if (
@@ -248,7 +257,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     ) {
       nodes.push(
         <em key={key} className="italic">
-          {renderInline(token.slice(1, -1), `${key}-i`)}
+          {renderInline(token.slice(1, -1), `${key}-i`, depth + 1)}
         </em>
       );
     } else {

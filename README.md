@@ -5,7 +5,7 @@ A responsive, general-purpose AI chatbot built with **Next.js (App Router)**, **
 ## Features
 
 - **General-Purpose Q&A:** Handles questions across coding, science, writing, comparisons, and everyday reasoning, with clickable starter prompts.
-- **Google Gemini API Integration:** Server-side integration via `/api/chat` using the official `@google/genai` SDK (`gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-2.0-flash`).
+- **Google Gemini API Integration:** Server-side integration via `/api/chat` using the official `@google/genai` SDK (`gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.7-flash`, `gemini-3.8-flash`).
 - **Real-Time Streaming:** Streams model tokens incrementally to the UI with a stop-generation button (`AbortController`) and animated thinking indicator.
 - **Conversation History:** Maintains multi-turn context within the active chat session so follow-up questions remember earlier messages.
 - **System Prompt & Personas:** Uses a structured default system prompt (`systemInstruction`) to define assistant behavior, plus an in-app modal to inspect, customize, or switch persona presets (*General Assistant*, *Code Mentor*, *Concise Explainer*, *Writing & Editor*).
@@ -38,7 +38,7 @@ cp .env.example .env.local
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 > **Security Note:** `.env.local` is ignored by Git (see `.gitignore`) so your API key is never committed.
@@ -87,8 +87,8 @@ src/
 ### System Prompt & Persona Modal
 ![System Prompt Modal](./screenshots/02-system-prompt-modal.png)
 
-### Dark Mode & API Error Handling
-![Dark Mode Error Handling](./screenshots/03-dark-mode-error-handling.png)
+### Live Multi-Turn Chat & Markdown Formatting (Dark Mode)
+![Live Chat Dark Mode](./screenshots/03-live-chat-dark.png)
 
 ### Mobile Responsive View
 ![Mobile Responsive View](./screenshots/04-mobile-responsive.png)

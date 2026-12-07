@@ -1,11 +1,12 @@
 import type { StarterPrompt, SystemPreset } from "./types";
 
-export const DEFAULT_MODEL = "gemini-2.5-flash";
+export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 export const AVAILABLE_MODELS: Array<{ id: string; label: string }> = [
-  { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
+  { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash" },
+  { id: "gemini-3.7-flash", label: "Gemini 3.7 Flash" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
 ];
 
 export const DEFAULT_SYSTEM_PROMPT = `You are Nova, a helpful, accurate, and thoughtful general-purpose AI assistant.

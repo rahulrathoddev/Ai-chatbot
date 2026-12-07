@@ -121,7 +121,21 @@ function classifyApiError(err: unknown): {
       status: 400,
       code: "MODEL_NOT_FOUND",
       message:
-        "The selected Gemini model is unavailable for this API key. Try switching to Gemini 2.5 Flash.",
+        "The selected Gemini model is unavailable for this API key. Try switching to Gemini 3.5 Flash Lite.",
+    };
+  }
+
+  if (
+    lower.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded")
+  ) {
+    return {
+      status: 503,
+      code: "MODEL_OVERLOADED",
+      message:
+        "The selected Gemini model is temporarily experiencing high demand. Please retry in a moment or switch to another model.",
     };
   }
 
